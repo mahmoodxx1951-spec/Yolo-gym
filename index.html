@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YOLO Fitness by Suraj</title>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<style>
+
+/* GLOBAL */
+body {
+  margin:0;
+  font-family:Poppins;
+  background:#0A0A0A;
+  color:white;
+}
+
+/* NAV */
+.navbar {
+  display:flex;
+  justify-content:space-between;
+  padding:15px;
+  background:rgba(0,0,0,0.6);
+  position:fixed;
+  width:100%;
+}
+
+button {
+  background:#00FF88;
+  border:none;
+  padding:10px 20px;
+  cursor:pointer;
+}
+
+/* HERO */
+.hero {
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+}
+
+/* CARDS */
+.grid {
+  display:flex;
+  gap:20px;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+
+.card {
+  border:1px solid #00FF88;
+  padding:20px;
+  margin:10px;
+}
+
+/* PANEL */
+#dashboard, #adminPanel {
+  display:none;
+  padding:50px;
+}
+
+.whatsapp {
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  font-size:30px;
+}
+
+#chatbot {
+  position:fixed;
+  bottom:80px;
+  right:20px;
+  background:black;
+  padding:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+  <h2>YOLO Fitness</h2>
+  <div>
+    <button onclick="signup()">Join</button>
+    <button onclick="login()">Login</button>
+    <button onclick="adminLogin()">Admin</button>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>YOLO Fitness by Suraj</h1>
+  <p>Train Hard. Live Once.</p>
+</section>
+
+<!-- PROGRAMS -->
+<section>
+  <h2>Programs</h2>
+  <div class="grid">
+    <div class="card">Strength</div>
+    <div class="card">Cardio</div>
+    <div class="card">Weight Loss</div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section>
+  <h2>Pricing</h2>
+  <div class="grid">
+    <div class="card" onclick="pay(999)">Basic ₹999</div>
+    <div class="card" onclick="pay(1999)">Standard ₹1999</div>
+    <div class="card" onclick="pay(2999)">Premium ₹2999</div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+  <h2>User Dashboard</h2>
+  <input type="date" id="date">
+  <button onclick="book()">Book Session</button>
+</section>
+
+<!-- ADMIN PANEL -->
+<section id="adminPanel">
+  <h2>Admin Panel</h2>
+  <button onclick="loadUsers()">Users</button>
+  <button onclick="loadBookings()">Bookings</button>
+  <div id="adminData"></div>
+</section>
+
+<!-- CONTACT -->
+<section>
+  <h2>Contact</h2>
+  <p>📞 09848081347</p>
+  <p>📍 Abids, Hyderabad</p>
+</section>
+
+<a href="https://wa.me/919848081347" class="whatsapp">💬</a>
+
+<!-- CHAT -->
+<div id="chatbot">
+  <div id="chatBox"></div>
+  <input id="msg" placeholder="Ask...">
+  <button onclick="chat()">Send</button>
+</div>
+
+<script>
+
+const API = "http://localhost:5000/api";
+
+// SIGNUP
+async function signup(){
+  let name = prompt("Name");
+  let phone = prompt("Phone");
+
+  await fetch(API+"/signup",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name,phone})
+  });
+
+  document.getElementById("dashboard").style.display="block";
+}
+
+// LOGIN
+async function login(){
+  let phone = prompt("Phone");
+
+  await fetch(API+"/login",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({phone})
+  });
+
+  document.getElementById("dashboard").style.display="block";
+}
+
+// BOOK
+async function book(){
+  let date = document.getElementById("date").value;
+
+  await fetch(API+"/book",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({date})
+  });
+
+  alert("Booked!");
+}
+
+// PAYMENT
+async function pay(amount){
+  let res = await fetch(API+"/pay",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({amount})
+  });
+
+  let data = await res.json();
+
+  let rzp = new Razorpay({
+    key:data.key,
+    amount:data.amount,
+    order_id:data.id,
+    handler:()=>alert("Payment Success")
+  });
+
+  rzp.open();
+}
+
+// CHAT
+async function chat(){
+  let msg = document.getElementById("msg").value;
+
+  let res = await fetch(API+"/chat",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({message:msg})
+  });
+
+  let data = await res.json();
+
+  document.getElementById("chatBox").innerHTML += 
+  `<p>You: ${msg}</p><p>Bot: ${data.reply}</p>`;
+}
+
+// ADMIN LOGIN
+async function adminLogin(){
+  let username = prompt("Admin");
+  let password = prompt("Password");
+
+  let res = await fetch(API+"/admin/login",{
+    method:"POST",
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({username,password})
+  });
+
+  let data = await res.json();
+
+  if(data.success){
+    document.getElementById("adminPanel").style.display="block";
+  }
+}
+
+// LOAD USERS
+async function loadUsers(){
+  let res = await fetch(API+"/admin/users");
+  let data = await res.json();
+
+  let html="";
+  data.forEach(u=>{
+    html += `<p>${u.name} - ${u.phone}</p>`;
+  });
+
+  document.getElementById("adminData").innerHTML = html;
+}
+
+// LOAD BOOKINGS
+async function loadBookings(){
+  let res = await fetch(API+"/admin/bookings");
+  let data = await res.json();
+
+  let html="";
+  data.forEach(b=>{
+    html += `<p>${b.date} 
+    <button onclick="deleteBooking('${b._id}')">Delete</button></p>`;
+  });
+
+  document.getElementById("adminData").innerHTML = html;
+}
+
+// DELETE
+async function deleteBooking(id){
+  await fetch(API+"/admin/book/"+id,{method:"DELETE"});
+  loadBookings();
+}
+
+</script>
+
+</body>
+  </html>
